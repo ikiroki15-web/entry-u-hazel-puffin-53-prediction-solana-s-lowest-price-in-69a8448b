@@ -64,7 +64,15 @@ function billions(value: number): string {
 
 function buildLine(snap: Snapshot): string {
   const support = roundSupport(snap.low_24h);
-  const shelf = shelfPrice(snap.low_24h, snap.low_7d);
+  let shelf = shelfPrice(snap.low_24h, snap.low_7d);
+  // Keep the call honest: the predicted low must sit strictly below today's
+  // price (a real break, not a restatement of where we are) and strictly
+  // above the weekly low (a shelf, not a retest of the bottom). If the frozen
+  // snapshot ever made the model land outside that band, pull it back inside
+  // rather than printing a number the market already disproved.
+  shelf = Math.min(shelf, snap.price_now - 0.01);
+  shelf = Math.max(shelf, snap.low_7d + 0.01);
+  shelf = Math.round(shelf * 100) / 100;
   const weekly = snap.change_7d_pct.toFixed(1);
   const volume = billions(snap.volume_24h_usd);
 
